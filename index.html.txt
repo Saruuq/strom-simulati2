@@ -1,0 +1,100 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<title>Strom-Simulation mit Uhr & Planung</title>
+<style>
+  body { font-family: Arial; max-width:800px; margin:30px auto; padding:10px; }
+  .lampe { width:120px; height:120px; border-radius:50%; background:gray; margin:20px auto; box-shadow: 0 0 20px rgba(0,0,0,0.2); }
+  .an { background: yellow; box-shadow: 0 0 40px rgba(255,200,0,0.9); }
+  .controls { text-align:center; gap:10px; display:flex; justify-content:center; flex-wrap:wrap; margin-bottom:20px; }
+  input[type="number"]{ width:90px; padding:6px; }
+  h2 { margin-top:40px; }
+</style>
+</head>
+<body>
+  <h1>💡 Strom verstehen -- Bad Kreuznach</h1>
+
+  <p>Ort: <strong>Bad Kreuznach, Rheinland-Pfalz</strong></p>
+
+  <!-- Live-Modus -->
+  <h2>🔴 Live-Betrieb</h2>
+  <div class="lampe" id="lampe"></div>
+  <div class="controls">
+    <button id="schalter">Licht an</button>
+    <label>Leistung (W): <input id="watt_live" type="number" value="60"></label>
+    <label>Preis (€/kWh): <input id="preis_live" type="number" value="0.40" step="0.001"></label>
+  </div>
+  <p>Startzeit: <span id="start_uhr">–</span></p>
+  <p>Laufzeit: <span id="zeit_live">0</span> Sekunden</p>
+  <p>Verbrauch: <span id="verbrauch_live_wh">0</span> Wh (<span id="verbrauch_live_kwh">0</span> kWh)</p>
+  <p>Kosten: € <strong><span id="kosten_live">0.000</span></strong></p>
+
+  <!-- Planungs-Modus -->
+  <h2>📝 Geplante Zeit berechnen</h2>
+  <div class="controls">
+    <label>Leistung (W): <input id="watt_plan" type="number" value="60"></label>
+    <label>Preis (€/kWh): <input id="preis_plan" type="number" value="0.40" step="0.001"></label>
+    <label>Stunden: <input id="stunden_plan" type="number" value="2"></label>
+    <label>Minuten: <input id="minuten_plan" type="number" value="0"></label>
+    <button id="berechnen_plan">Berechnen</button>
+  </div>
+  <p>Verbrauch: <span id="verbrauch_plan_wh">0</span> Wh (<span id="verbrauch_plan_kwh">0</span> kWh)</p>
+  <p>Kosten: € <strong><span id="kosten_plan">0.000</span></strong></p>
+
+<script>
+/* Live-Modus */
+let an = false;
+let startZeit = 0;
+let timer = null;
+
+document.getElementById("schalter").addEventListener("click", function(){
+  if (!an) {
+    an = true;
+    startZeit = Date.now();
+    document.getElementById("start_uhr").textContent = new Date().toLocaleTimeString();
+    document.getElementById("lampe").classList.add("an");
+    this.textContent = "Licht aus";
+    timer = setInterval(updateLive, 500);
+  } else {
+    an = false;
+    clearInterval(timer);
+    document.getElementById("lampe").classList.remove("an");
+    this.textContent = "Licht an";
+  }
+});
+
+function updateLive(){
+  let sekunden = Math.floor((Date.now() - startZeit)/1000);
+  document.getElementById("zeit_live").textContent = sekunden;
+
+  let watt = parseFloat(document.getElementById("watt_live").value) || 0;
+  let wh = (watt * sekunden) / 3600;
+  let kwh = wh / 1000;
+  let preis = parseFloat(document.getElementById("preis_live").value) || 0;
+  let kosten = kwh * preis;
+
+  document.getElementById("verbrauch_live_wh").textContent = wh.toFixed(3);
+  document.getElementById("verbrauch_live_kwh").textContent = kwh.toFixed(6);
+  document.getElementById("kosten_live").textContent = kosten.toFixed(4);
+}
+
+/* Planungs-Modus */
+document.getElementById("berechnen_plan").addEventListener("click", function(){
+  let watt = parseFloat(document.getElementById("watt_plan").value) || 0;
+  let preis = parseFloat(document.getElementById("preis_plan").value) || 0;
+  let stunden = parseInt(document.getElementById("stunden_plan").value) || 0;
+  let minuten = parseInt(document.getElementById("minuten_plan").value) || 0;
+
+  let gesamtStunden = stunden + (minuten / 60);
+  let wh = watt * gesamtStunden;
+  let kwh = wh / 1000;
+  let kosten = kwh * preis;
+
+  document.getElementById("verbrauch_plan_wh").textContent = wh.toFixed(3);
+  document.getElementById("verbrauch_plan_kwh").textContent = kwh.toFixed(6);
+  document.getElementById("kosten_plan").textContent = kosten.toFixed(4);
+});
+</script>
+</body>
+</html>
